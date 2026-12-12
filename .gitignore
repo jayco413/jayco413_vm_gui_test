@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+vm-gui-test-output/
+# Local settings and anything that could hold a secret never go into git.
+settings.json
+*.iso
+*.vhdx
+*_ed25519*
+known_hosts*

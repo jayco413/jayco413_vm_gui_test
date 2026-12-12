@@ -1,0 +1,5 @@
+# <path>:<regex of an allowed line>. Keep this list short and explain each entry.
+# The Windows answer file searches the seed disk's drive letter (D: to L:) inside the guest.
+vm_gui_test/setup/windows/autounattend.xml:for %d in \(D E F G H I J K L\)
+# Unit tests use RFC 1918 sample addresses as fake settings values.
+tests/test_units.py:10\.0\.0\.5

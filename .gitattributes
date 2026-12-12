@@ -1,0 +1,9 @@
+* text=auto
+# Run inside the Linux guest: always LF.
+*.sh text eol=lf
+vm_gui_test/setup/ubuntu/* text eol=lf
+# PowerShell and the Windows answer file: CRLF is what Windows tools expect.
+*.ps1 text eol=crlf
+vm_gui_test/setup/windows/*.xml text eol=crlf
+*.png binary
+*.iso binary
