@@ -16,6 +16,8 @@ public struct RECT { public int Left, Top, Right, Bottom; }
 [GuiTest.Enum]::SetProcessDPIAware() | Out-Null
 $foreground = [GuiTest.Enum]::GetForegroundWindow()
 $names = @{}
+# Output written inside the callback is lost (it runs as a delegate), so collect the lines and print them after.
+$lines = New-Object Collections.Generic.List[string]
 [GuiTest.Enum]::EnumWindows({
         param($h, $l)
         if ([GuiTest.Enum]::IsWindowVisible($h)) {
@@ -28,10 +30,11 @@ $names = @{}
                 if (-not $Process -or $names[$windowPid] -eq $Process) {
                     $r = New-Object GuiTest.Enum+RECT
                     [GuiTest.Enum]::GetWindowRect($h, [ref]$r) | Out-Null
-                    [ordered]@{ title = $sb.ToString(); process = $names[$windowPid]; pid = $windowPid
-                        rect = @($r.Left, $r.Top, ($r.Right - $r.Left), ($r.Bottom - $r.Top)); foreground = ($h -eq $foreground) } | ConvertTo-Json -Compress
+                    $lines.Add(([ordered]@{ title = $sb.ToString(); process = $names[$windowPid]; pid = $windowPid
+                            rect = @($r.Left, $r.Top, ($r.Right - $r.Left), ($r.Bottom - $r.Top)); foreground = ($h -eq $foreground) } | ConvertTo-Json -Compress))
                 }
             }
         }
         $true
     }, [IntPtr]::Zero) | Out-Null
+$lines

@@ -40,6 +40,11 @@ try {
     Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' -Name DisableWindowsConsumerFeatures -Value 1 -Type DWord
     New-Item -Force 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' | Out-Null
     Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' -Name ScoobeSystemSettingEnabled -Value 0 -Type DWord
+    # Console programs started on the desktop (the harness's scheduled tasks) open in the classic console host, which
+    # honours a hidden window style; Windows Terminal would show a window that can take the focus.
+    New-Item -Force 'HKCU:\Console\%%Startup' | Out-Null
+    Set-ItemProperty 'HKCU:\Console\%%Startup' -Name DelegationConsole -Value '{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}'
+    Set-ItemProperty 'HKCU:\Console\%%Startup' -Name DelegationTerminal -Value '{B23D10C0-E52E-411E-9D5B-C09FDF709C7D}'
     Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force
 
     Set-Content 'C:\GuiTest\installed.txt' (Get-Date -Format o)
