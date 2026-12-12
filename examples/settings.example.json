@@ -1,0 +1,22 @@
+{
+  "_comment": "Copy to ~/.config/vm-gui-test/settings.json (or point GUI_TEST_SETTINGS at a copy) and keep only what you change. Every value has a default; see docs/setup.md.",
+  "vm_root": null,
+  "switch": "Default Switch",
+  "ssh_key": "~/.ssh/gui-test_ed25519",
+  "known_hosts": "~/.ssh/gui-test_known_hosts",
+  "ssh_key_item": "gui-test-ssh-key",
+  "checkpoint": "clean",
+  "secrets": {
+    "backend": "bitwarden",
+    "bitwarden": {
+      "password_wcm_target": null,
+      "email": null,
+      "organization_id": null,
+      "collection": null
+    }
+  },
+  "vms": {
+    "windows": {"os": "windows", "name": "gui-test-windows11", "user": "tester", "memory_gb": 8, "cpus": 4, "disk_gb": 128, "work_dir": "C:\\GuiTest"},
+    "ubuntu": {"os": "linux", "name": "gui-test-ubuntu", "user": "tester", "memory_gb": 8, "cpus": 4, "disk_gb": 64, "work_dir": "~/gui-test"}
+  }
+}

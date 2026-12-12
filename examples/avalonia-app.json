@@ -1,0 +1,29 @@
+{
+  "name": "example-avalonia-app",
+  "vms": ["windows", "ubuntu"],
+  "build": {
+    "windows": "dotnet publish src/MyApp -c Release -r win-x64 --self-contained -o {out}/app",
+    "linux": "dotnet publish src/MyApp -c Release -r linux-x64 --self-contained -o {out}/app"
+  },
+  "artifact": "{out}/app",
+  "app": {"windows": "{app_dir}\\MyApp.exe", "linux": "{app_dir}/MyApp"},
+  "process": "MyApp",
+  "title": "My App",
+  "state_env": "MYAPP_UI_STATE",
+  "window": {"x": 0, "y": 0, "width": 1000, "height": 700},
+  "ready": {"expr": "len(s.get('windows', [])) > 0", "timeout": 60},
+  "files": [{"from": "samples/demo.txt", "to": "demo.txt"}],
+  "steps": [
+    {"shot": "01-start"},
+    {"check": "the main window is active", "expr": "s['windows'][0]['active']"},
+    {"let": {"L": "s['windows'][0]['left']"}},
+    {"drag": "left(s['windows'][0]['titleBarScreen'], 60)", "by": [120, 80]},
+    {"check": "dragging moves the window", "expr": "round(s['windows'][0]['left'] - L)", "equals": 120},
+    {"key": "ctrl+o"},
+    {"type": {"windows": "{files}\\demo.txt", "linux": "{files}/demo.txt"}},
+    {"key": "Return"},
+    {"wait_until": "any('demo' in x['title'] for x in s['windows'])", "timeout": 10, "name": "the file opens"},
+    {"uia": "invoke:Close", "only": "windows", "name": "Close button by UI Automation"},
+    {"shot": "02-end"}
+  ]
+}

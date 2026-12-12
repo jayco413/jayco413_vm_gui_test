@@ -1,0 +1,57 @@
+#cloud-config
+# Ubuntu Server autoinstall answers for a GUI-test VM (rendered by `python -m vm_gui_test vm create`).
+# Installs a minimal GNOME desktop on Xorg with automatic sign-in, no screen lock, OpenSSH with key-only sign-in,
+# xdotool/ImageMagick for input and screenshots, and the Hyper-V daemons (the host learns the VM's address).
+autoinstall:
+  version: 1
+  interactive-sections: []
+  locale: en_US.UTF-8
+  keyboard:
+    layout: us
+  timezone: UTC
+  identity:
+    hostname: {{hostname}}
+    realname: GUI tester
+    username: {{user}}
+    password: '{{password_hash}}'
+  ssh:
+    install-server: true
+    allow-pw: false
+    authorized-keys:
+      - '{{ssh_public_key}}'
+  storage:
+    layout:
+      name: direct
+  codecs:
+    install: false
+  drivers:
+    install: false
+  updates: security
+  packages:
+    - ubuntu-desktop-minimal
+    - xdotool
+    - imagemagick
+    - x11-utils
+    - xclip
+    - dconf-cli
+    - linux-cloud-tools-virtual
+    - python3
+  late-commands:
+    - echo '{{user}} ALL=(ALL) NOPASSWD:ALL' > /target/etc/sudoers.d/90-gui-test && chmod 440 /target/etc/sudoers.d/90-gui-test
+    - mkdir -p /target/etc/gdm3 && printf '[daemon]\nWaylandEnable=false\nAutomaticLoginEnable=true\nAutomaticLogin={{user}}\n' > /target/etc/gdm3/custom.conf
+    - mkdir -p /target/etc/dconf/profile /target/etc/dconf/db/local.d && printf 'user-db:user\nsystem-db:local\n' > /target/etc/dconf/profile/user
+    - printf "[org/gnome/desktop/screensaver]\nlock-enabled=false\nubuntu-lock-on-suspend=false\n\n[org/gnome/desktop/session]\nidle-delay=uint32 0\n\n[org/gnome/settings-daemon/plugins/power]\nidle-dim=false\nsleep-inactive-ac-type='nothing'\n\n[org/gnome/desktop/notifications]\nshow-banners=false\n" > /target/etc/dconf/db/local.d/00-gui-test
+    - curtin in-target -- dconf update
+    - mkdir -p /target/home/{{user}}/.config && echo yes > /target/home/{{user}}/.config/gnome-initial-setup-done
+    - curtin in-target -- chown -R {{user}}:{{user}} /home/{{user}}/.config
+    - sh -c 'curtin in-target -- apt-get -y purge gnome-initial-setup update-notifier apport || true'
+    - sh -c 'for k in $(ls /target/lib/modules); do curtin in-target -- apt-get install -y linux-cloud-tools-$k || true; done'
+    - |-
+      printf 'network: {config: disabled}\n' > /target/etc/cloud/cloud.cfg.d/99-gui-test-network.cfg
+    - |-
+      rm -f /target/etc/netplan/*.yaml && printf 'network:\n  version: 2\n  renderer: NetworkManager\n' > /target/etc/netplan/01-network-manager-all.yaml && chmod 600 /target/etc/netplan/01-network-manager-all.yaml
+    - curtin in-target -- systemctl mask systemd-networkd-wait-online.service
+    - curtin in-target -- systemctl set-default graphical.target
+    - curtin in-target -- systemctl enable ssh
+    - date -u > /target/var/lib/vm-gui-test-installed
+  shutdown: reboot

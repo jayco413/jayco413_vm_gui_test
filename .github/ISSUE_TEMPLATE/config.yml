@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/jayco413/jayco413_vm_gui_test/security/advisories/new
+    about: Please report security issues privately, not as public issues.
