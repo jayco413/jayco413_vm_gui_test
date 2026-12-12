@@ -40,8 +40,10 @@ This tool merges three project-specific copies of a VM GUI-test harness. What th
 - **OpenSSH on a fresh Windows** from Windows Update was unreliable while the new machine was busy updating; the signed
   MSI from Microsoft's GitHub releases on the seed disk always works. The test user is an administrator, so its key
   goes into `administrators_authorized_keys` with Administrators/SYSTEM-only permissions.
-- **A short or truncated product key makes Windows Setup stop silently.** Without a key, an all-zero key plus the
-  edition name selects the image; a real key is a parameter and is never stored.
+- **Windows Setup stops on its product key page unless the answer file has a key it accepts.** A short or truncated
+  key makes it stop silently, and Windows 11 24H2 rejects the all-zero placeholder key. Without `--product-key` the
+  answer file uses Microsoft's published generic (KMS client setup) key for the edition, which installs it
+  unactivated; evaluation editions need no key. A real key is a parameter and is never stored.
 - **Unattended Ubuntu without ISO tools.** Repacking the ISO needs `xorriso`. Instead the boot menu file
   `/boot/grub/grub.cfg` is rewritten in place inside a copy of the ISO (same extent, padded with a comment), adding
   the `autoinstall` kernel argument; the answers come from a `CIDATA` seed disk. Nothing else in the ISO moves, so

@@ -8,7 +8,7 @@ import pytest
 
 from vm_gui_test import config, expr, isopatch, keys, settings
 from vm_gui_test.sha512crypt import sha512_crypt
-from vm_gui_test.vmcreate import hostname_for, latest_ubuntu_server, new_password, render, xml_escape
+from vm_gui_test.vmcreate import hostname_for, latest_ubuntu_server, new_password, product_key_element, render, xml_escape
 
 PACKAGE = Path(__file__).resolve().parents[1] / "vm_gui_test"
 
@@ -296,7 +296,7 @@ def test_templates_render_completely():
     assert "AutomaticLogin=u" in ubuntu and "WaylandEnable=false" in ubuntu
     windows = render((PACKAGE / "setup" / "windows" / "autounattend.xml").read_text(),
                      {"hostname": "h", "user": "u", "password": xml_escape("p<&>'\""), "image_name": "Windows 11 Pro",
-                      "product_key": "00000-00000-00000-00000-00000"})
+                      "product_key_element": product_key_element("Windows 11 Pro", None)})
     import xml.dom.minidom
 
     xml.dom.minidom.parseString(windows.encode())  # well-formed even with XML characters in the password
@@ -308,3 +308,11 @@ def test_generated_passwords_and_hostnames():
     assert all(c.isalnum() or c in "-." for c in pw)
     assert new_password() != pw
     assert hostname_for("gui-test_windows 11") == "gui-test-windows-11"
+
+
+def test_product_key_element():
+    assert "W269N" in product_key_element("Windows 11 Pro", None)
+    assert "AAAAA-BBBBB" in product_key_element("Windows 11 Pro", "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE")
+    assert product_key_element("Windows 11 Enterprise Evaluation", None) == ""
+    with pytest.raises(Exception, match="no generic setup key"):
+        product_key_element("Windows 11 Home", None)

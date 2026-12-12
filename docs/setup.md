@@ -73,7 +73,8 @@ daemons (so the host learns the VM's address).
 **Windows**: pass any Windows 11 ISO. Microsoft's free **Windows 11 Enterprise evaluation** ISO works
 (<https://www.microsoft.com/evalcenter/download-windows-11-enterprise>; use
 `--image-name "Windows 11 Enterprise Evaluation"`). With a retail/consumer ISO the default edition is
-`Windows 11 Pro`; pass `--product-key` if you want it activated (keys are never stored). The answer file skips the
+`Windows 11 Pro`, installed with Microsoft's published generic setup key and left unactivated; pass `--product-key`
+if you want it activated (keys are never stored). The answer file skips the
 first-run screens and the TPM/Secure Boot checks, creates the test user with automatic sign-in, and the first sign-in
 installs Microsoft's signed OpenSSH server (downloaded from its GitHub releases; the signature is checked), lets only
 your key in, makes PowerShell the SSH shell, and turns off sleep and the lock screen. The "Press any key to boot

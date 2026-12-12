@@ -65,11 +65,19 @@ def cmd_vm(args, settings) -> int:
     if action == "delete":
         from vm_gui_test import vmcreate
 
-        name = settings.vm(args.target).name if args.target in settings.vms else args.target
+        role = args.target in settings.vms
+        name = settings.vm(args.target).name if role else args.target
         if not args.yes:
             print(f"refusing to delete '{name}' without --yes")
             return 2
         print(vmcreate.delete(settings, name))
+        if not args.keep_credentials:
+            from vm_gui_test.secrets_store import open_store
+
+            item = settings.vm(args.target).credential_item if role else name
+            with open_store(settings.secrets) as store:
+                if store.delete(item):
+                    print(f"deleted the stored password '{item}'")
         return 0
     if action == "key":
         from vm_gui_test import vmcreate
@@ -147,6 +155,7 @@ def build_parser() -> argparse.ArgumentParser:
     vm.add_argument("--wait", action="store_true", help="start/restore/restart: wait until SSH answers")
     vm.add_argument("--out", help="verify: folder for the screenshot")
     vm.add_argument("--yes", action="store_true", help="delete: confirm")
+    vm.add_argument("--keep-credentials", action="store_true", help="delete: keep the VM's stored password")
     vm.set_defaults(func=cmd_vm)
 
     s = sub.add_parser("settings", help="print the effective per-machine settings")

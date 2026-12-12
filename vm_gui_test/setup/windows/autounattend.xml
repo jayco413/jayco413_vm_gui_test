@@ -44,7 +44,7 @@
       </ImageInstall>
       <UserData>
         <AcceptEula>true</AcceptEula>
-        <ProductKey><Key>{{product_key}}</Key><WillShowUI>OnError</WillShowUI></ProductKey>
+        {{product_key_element}}
       </UserData>
     </component>
   </settings>

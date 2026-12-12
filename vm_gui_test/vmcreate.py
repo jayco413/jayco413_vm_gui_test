@@ -91,7 +91,8 @@ def autoinstall_iso(settings: Settings, source: Path) -> Path:
 
 
 def openssh_msi(settings: Settings) -> Path:
-    """Microsoft's signed OpenSSH installer (newest non-preview release), cached in the ISO folder."""
+    """Microsoft's signed OpenSSH installer, cached in the ISO folder: the newest release GitHub doesn't mark as a
+    pre-release (the project names every release "Preview" or "Beta")."""
     folder = settings.iso_dir / "downloads"
     folder.mkdir(parents=True, exist_ok=True)
     cached = sorted(folder.glob("OpenSSH-Win64-v*.msi"))
@@ -109,6 +110,33 @@ def openssh_msi(settings: Settings) -> Path:
     if status != "Valid":
         raise HostError(f"{msi} has no valid signature ({status}); delete it and try again")
     return msi
+
+
+# Microsoft's published KMS client setup keys ("Key Management Services (KMS) client activation and product keys" on
+# learn.microsoft.com). They are not licenses: they only pick the edition so Setup does not stop on its product key
+# page, and leave Windows unactivated. Pass --product-key to use your own key.
+GENERIC_KEYS = {
+    "Windows 11 Pro": "W269N-WFGWX-YVC9B-4J6C9-T83GX",
+    "Windows 11 Pro N": "MH37W-N47XK-V7XM9-C7227-GCQG9",
+    "Windows 11 Pro for Workstations": "NRG8B-VKK3Q-CXVCJ-9G2XF-6Q84J",
+    "Windows 11 Education": "NW6C2-QMPVW-D7KKK-3GKT6-VCFB2",
+    "Windows 11 Enterprise": "NPPR9-FWDCX-D2C8J-H872K-2YT43",
+}
+
+
+def product_key_element(image_name: str, product_key: str | None) -> str:
+    """The answer file's ProductKey element: your key, else the edition's generic key; evaluation editions need none."""
+    if not product_key and "evaluation" in image_name.lower():
+        return ""
+    key = product_key or generic_key(image_name)
+    return f"<ProductKey><Key>{xml_escape(key)}</Key><WillShowUI>OnError</WillShowUI></ProductKey>"
+
+
+def generic_key(image_name: str) -> str:
+    if image_name not in GENERIC_KEYS:
+        raise HostError(f"no generic setup key for '{image_name}'; pass --product-key "
+                        f"(known editions: {', '.join(GENERIC_KEYS)})")
+    return GENERIC_KEYS[image_name]
 
 
 def powershell_text(command: str) -> str:
@@ -232,7 +260,7 @@ def create(settings: Settings, role: str, name: str | None = None, iso: Path | N
                                     f"found {len(candidates)} candidates in {settings.iso_dir})")
                 iso = candidates[0]
             values = {"hostname": hostname_for(vm.name)[:15].strip("-"), "user": vm.user, "password": xml_escape(password),
-                      "image_name": xml_escape(image_name), "product_key": product_key or "00000-00000-00000-00000-00000"}
+                      "image_name": xml_escape(image_name), "product_key_element": product_key_element(image_name, product_key)}
             (staging / "autounattend.xml").write_text(
                 render((SETUP / "windows" / "autounattend.xml").read_text(encoding="utf-8"), values), encoding="utf-8")
             shutil.copy(SETUP / "windows" / "gui-test-firstlogon.ps1", staging)
@@ -262,7 +290,7 @@ def create(settings: Settings, role: str, name: str | None = None, iso: Path | N
         # The Windows DVD asks "Press any key to boot from CD or DVD": answer it through the synthetic keyboard.
         keyboard = HvInput(vm.name)
         try:
-            for _ in range(40):
+            for _ in range(24):  # the prompt shows for about 5 s right after start; stop before Setup's pages
                 try:
                     keyboard.send("key:13")
                 except HostError:

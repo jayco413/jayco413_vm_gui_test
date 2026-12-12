@@ -156,6 +156,12 @@ class Bitwarden:
         if not back or back["password"] != password:
             raise SecretError(f"Bitwarden item '{name}' did not read back correctly")
 
+    def delete(self, name: str) -> bool:
+        items = self._find(name)
+        for item in items:
+            self._bw("delete", "item", item["id"])
+        return bool(items)
+
 
 class Dpapi:
     """Per-user encrypted files (Windows DPAPI through PowerShell)."""
@@ -198,6 +204,13 @@ class Dpapi:
         script = ("Add-Type -AssemblyName System.Security; $b=[Convert]::FromBase64String([Console]::In.ReadToEnd());"
                   "[Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect($b,$null,'CurrentUser'))")
         self._file(name).write_text(self._ps(script, payload.decode()))
+
+    def delete(self, name: str) -> bool:
+        f = self._file(name)
+        if not f.exists():
+            return False
+        f.unlink()
+        return True
 
 
 def open_store(secrets_settings: dict):
